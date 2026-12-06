@@ -1,4 +1,4 @@
-name: Build Fishing Frontier
+name: Build Fishing Frontier and Frontier Bosses
 on:
   push:
     branches: [main]
@@ -14,6 +14,7 @@ on:
       - 'v08/**'
       - 'v09/**'
       - 'v10/**'
+      - 'v11/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -23,7 +24,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -142,10 +143,18 @@ jobs:
           p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
           p.write_text(p.read_text().replace('version="0.9.0"','version="0.10.0"'))
           PY
-      - name: Compile mod
+      - name: Separate fishing and boss modules and redraw fish
+        run: |
+          python3 v11/boss_split.py
+          python3 v11/fishing_split.py
+          python3 v11/fish_art.py
+      - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
-      - name: Test natural Phantom Shipyard generation on fresh server
+      - name: Compile standalone Frontier Bosses
+        working-directory: FrontierBosses-source
+        run: gradle build --no-daemon --stacktrace
+      - name: Test standalone Fishing Frontier on fresh server
         working-directory: FishingFrontier-Expanded-source
         env:
           FRONTIER_WORLDGEN_SMOKE: '1'
@@ -153,19 +162,39 @@ jobs:
           set -o pipefail
           mkdir -p run
           printf 'eula=true\n' > run/eula.txt
-          printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-smoke-world\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
+          printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-fishing-smoke\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
+          timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
+          grep -F 'FRONTIER_WORLDGEN_PASS: Fishing Outpost generated with physical marker' worldgen-smoke.log
+      - name: Test standalone Frontier Bosses on fresh server
+        working-directory: FrontierBosses-source
+        env:
+          FRONTIER_WORLDGEN_SMOKE: '1'
+        run: |
+          set -o pipefail
+          mkdir -p run
+          printf 'eula=true\n' > run/eula.txt
+          printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-boss-smoke\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
           timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
           grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
-      - name: Upload real texture contact sheet
+      - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-texture-preview
-          path: frontier-textures.png
+          name: Frontier-texture-previews
+          path: |
+            fishing-frontier-textures.png
+            frontier-bosses-textures.png
           if-no-files-found: error
-      - name: Upload compiled JAR
+      - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.10.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.10.0.jar
+          name: FishingFrontier-1.0.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Frontier Bosses JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrontierBosses-1.0.0
+          path: FrontierBosses-source/build/libs/frontierbosses-1.0.0.jar
           if-no-files-found: error
           retention-days: 14
