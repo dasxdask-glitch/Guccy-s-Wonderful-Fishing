@@ -9,6 +9,7 @@ on:
       - 'v04/**'
       - 'stationfix/**'
       - 'v05/**'
+      - 'v06/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -79,13 +80,17 @@ jobs:
           p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
           p.write_text(p.read_text().replace('version="0.4.1"','version="0.5.0"'))
           PY
+      - name: Apply natural boss arenas and relic navigation
+        run: |
+          python3 v06/arenas.py
+          python3 v06/locators.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.5.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.5.0.jar
+          name: FishingFrontier-0.6.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.6.0.jar
           if-no-files-found: error
           retention-days: 14
