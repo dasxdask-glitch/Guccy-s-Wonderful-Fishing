@@ -99,7 +99,7 @@ def shop(s):
         s=re.sub(r'('+key+r'=\{)[^}]*\}',lambda m:m[1]+','.join(json.dumps(v) for v in vals)+'}',s,count=1)
     return s
 edit("Journal.java",shop)
-edit("FrontierItem.java",lambda s:s.replace('Expansion.BAITS[Math.min(12,crate*2)]','new String[]{"earthworm","minnow_bait","glow_worm","molten_bait","void_bait","void_bait"}[crate]').replace('"celestial_fragment","essence_of_eternity"','"celestial_fragment","leviathan_scale"').replace('if(id.equals("fishermans_journal")','if(Expansion.LEGACY.contains(id))return InteractionResultHolder.pass(st);\n if(id.equals("fishermans_journal")'))
+edit("FrontierItem.java",lambda s:s.replace('Expansion.BAITS[Math.min(12,crate*2)]','new String[]{"earthworm","minnow_bait","glow_worm","molten_bait","void_bait","void_bait"}[crate]').replace('"celestial_fragment","essence_of_eternity"','"celestial_fragment","leviathan_scale"').replace('if(id.equals("fishermans_journal")','if(Expansion.LEGACY.contains(id))return InteractionResultHolder.pass(st);\n if(id.equals("fishermans_journal")',1))
 # Direct crafting: no intermediate frames/reels. All recipes use vanilla crafting.
 recipes=RES/"data/fishingfrontier/recipe"
 for id in legacy:(recipes/(id+".json")).unlink(missing_ok=True)
