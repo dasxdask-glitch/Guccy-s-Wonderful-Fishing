@@ -10,6 +10,7 @@ on:
       - 'stationfix/**'
       - 'v05/**'
       - 'v06/**'
+      - 'v07/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -82,15 +83,28 @@ jobs:
           PY
       - name: Apply natural boss arenas and relic navigation
         run: |
-          python3 v06/arenas.py
+          python3 v07/arenas.py
           python3 v06/locators.py
+      - name: Apply gear, arena, balance and texture update
+        run: |
+          python3 v07/balance.py
+          python3 v07/gear.py
+          python3 -m pip install --quiet Pillow
+          python3 v07/art.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("FishingFrontier-Expanded-source/build.gradle")
+          p.write_text(p.read_text().replace("version = '0.6.0'","version = '0.7.0'"))
+          p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
+          p.write_text(p.read_text().replace('version="0.6.0"','version="0.7.0"'))
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.6.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.6.0.jar
+          name: FishingFrontier-0.7.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.7.0.jar
           if-no-files-found: error
           retention-days: 14
