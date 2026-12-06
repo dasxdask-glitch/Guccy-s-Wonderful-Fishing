@@ -30,6 +30,19 @@ jobs:
             exit 1
           fi
           unzip -q "${archives[0]}"
+      - name: Fix attachment constructor overload
+        working-directory: FishingFrontier-Expanded-source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/dev/fishingfrontier/FishingFrontier.java")
+          source = p.read_text(encoding="utf-8")
+          old = "AttachmentType.builder(CompoundTag::new)"
+          new = "AttachmentType.builder(() -> new CompoundTag())"
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one ambiguous attachment constructor")
+          p.write_text(source.replace(old, new), encoding="utf-8")
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
