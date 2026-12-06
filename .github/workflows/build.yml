@@ -110,13 +110,15 @@ jobs:
           p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
           p.write_text(p.read_text().replace('version="0.7.0"','version="0.8.0"'))
           PY
+      - name: Repair structure generation and relic navigation
+        run: python3 v08/worldgen_fix.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.8.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.0.jar
+          name: FishingFrontier-0.8.1
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.1.jar
           if-no-files-found: error
           retention-days: 14
