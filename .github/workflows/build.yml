@@ -16,6 +16,7 @@ on:
       - 'v10/**'
       - 'v11/**'
       - 'v12/**'
+      - 'v13/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -151,6 +152,8 @@ jobs:
           python3 v11/fish_art.py
           python3 v12/fish.py
           python3 v12/art.py
+          python3 v13/combat.py
+          python3 v13/art.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -179,6 +182,7 @@ jobs:
           printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-boss-smoke\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
           timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
           grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
+          grep -F 'FRONTIER_COMBAT_GEOMETRY_PASS' worldgen-smoke.log
       - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
@@ -187,18 +191,19 @@ jobs:
             fishing-frontier-textures.png
             frontier-bosses-textures.png
             frontier-compasses.png
+            frontier-equipment-and-materials.png
           if-no-files-found: error
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-1.0.1
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.0.1.jar
+          name: FishingFrontier-1.0.2
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.0.2.jar
           if-no-files-found: error
           retention-days: 14
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.0.1
-          path: FrontierBosses-source/build/libs/frontierbosses-1.0.1.jar
+          name: FrontierBosses-1.0.2
+          path: FrontierBosses-source/build/libs/frontierbosses-1.0.2.jar
           if-no-files-found: error
           retention-days: 14
