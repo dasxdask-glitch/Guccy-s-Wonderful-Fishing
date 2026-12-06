@@ -37,10 +37,10 @@ public final class FrontierBoss extends Monster {
     public FrontierBoss(EntityType<? extends Monster> type,Level world){super(type,world);setPersistenceRequired();setNoGravity(true);}
     public int variant(){for(int i=0;i<BOSSES.size();i++)if(getType()==BOSSES.get(i).get())return i;return 0;}
     @Override protected void registerGoals(){}
-    @Override public boolean canBreatheUnderwater(){return true;}
     @Override public boolean removeWhenFarAway(double distance){return false;}
     @Override public void tick(){
         setNoGravity(true);
+        setAirSupply(getMaxAirSupply());
         super.tick();
         if(!level().isClientSide&&isAlive())Bosses.update(this);
     }
