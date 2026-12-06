@@ -166,6 +166,7 @@ jobs:
           python3 v14/art_structures.py
           python3 v15/lures.py
           python3 v15/lodges.py
+          python3 v15/boss_health.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -195,6 +196,7 @@ jobs:
           timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
           grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
           grep -F 'FRONTIER_COMBAT_GEOMETRY_PASS' worldgen-smoke.log
+          grep -F 'FRONTIER_HEALTH_CONTACT_PASS' worldgen-smoke.log
       - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
@@ -216,7 +218,7 @@ jobs:
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.1.1
-          path: FrontierBosses-source/build/libs/frontierbosses-1.1.1.jar
+          name: FrontierBosses-1.1.2
+          path: FrontierBosses-source/build/libs/frontierbosses-1.1.2.jar
           if-no-files-found: error
           retention-days: 14
