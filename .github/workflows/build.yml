@@ -15,6 +15,7 @@ on:
       - 'v09/**'
       - 'v10/**'
       - 'v11/**'
+      - 'v12/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -148,6 +149,8 @@ jobs:
           python3 v11/boss_split.py
           python3 v11/fishing_split.py
           python3 v11/fish_art.py
+          python3 v12/fish.py
+          python3 v12/art.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -183,18 +186,19 @@ jobs:
           path: |
             fishing-frontier-textures.png
             frontier-bosses-textures.png
+            frontier-compasses.png
           if-no-files-found: error
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-1.0.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.0.0.jar
+          name: FishingFrontier-1.0.1
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.0.1.jar
           if-no-files-found: error
           retention-days: 14
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.0.0
-          path: FrontierBosses-source/build/libs/frontierbosses-1.0.0.jar
+          name: FrontierBosses-1.0.1
+          path: FrontierBosses-source/build/libs/frontierbosses-1.0.1.jar
           if-no-files-found: error
           retention-days: 14
