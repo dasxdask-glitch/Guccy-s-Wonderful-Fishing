@@ -50,7 +50,7 @@ edit("StationBlock",lambda s:s.replace('"fishing_quest_board","relic_altar","res
 edit("FrontierClient",lambda s:s.replace('case "relic_altar"->new int[]{4};','case "relic_altar"->new int[]{0,1};'))
 # Preserve fishing crates' vanilla loot, remove the boss loot routines.
 edit("VanillaRewards",lambda s:s[:s.index(" static void drop(")]+"}\n")
-for name in ["FrontierBoss","Bosses","BossRenderer","BossMusic","AttackAudio","ArenaRitual","WorldgenSmoke"]:(J/(name+".java")).unlink()
+for name in ["FrontierBoss","Bosses","BossRenderer","BossMusic","AttackAudio","ArenaRitual"]:(J/(name+".java")).unlink()
 # Keep independent safe structure locator for fishing outposts and other exploration structures.
 edit("StructureSearch",lambda s:re.sub(r'Set<String> IDS\s*=\s*Set.of\([^;]+\);',"Set<String> IDS=Set.of("+','.join(json.dumps(x) for x in EXPLORATION)+");",s,count=1))
 for id in ARENAS:
@@ -93,4 +93,11 @@ for directory in [J,Path("FrontierBosses-source/src/main/java/dev/frontierbosses
   }
 '''+s[j:]
  p.write_text(s)
+# The fishing JAR has its own independent fresh-world smoke test, using the
+# already-tested physical marker verification algorithm.
+edit("WorldgenSmoke",lambda s:s.replace("phantom_shipyard","fishing_outpost").replace("Phantom Shipyard","Fishing Outpost"))
+# Reuse this test for an optional simultaneous-installation check.
+g=ROOT/"build.gradle"
+with g.open("a") as f:
+ f.write('\nif (System.getenv("FRONTIER_COMBINED_SMOKE") == "1") { dependencies { runtimeOnly files("../FrontierBosses-source/build/libs/frontierbosses-1.0.0.jar") } }\n')
 print("Fishing module separated. Both locators now show confirmed, clickable coordinates for players with teleport permission.")
