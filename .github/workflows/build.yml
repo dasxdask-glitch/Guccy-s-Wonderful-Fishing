@@ -8,6 +8,7 @@ on:
       - 'overhaul/**'
       - 'v04/**'
       - 'stationfix/**'
+      - 'v05/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -66,13 +67,25 @@ jobs:
         run: |
           python3 stationfix/apply.py
           python3 stationfix/structures.py
+      - name: Apply boss action and music update
+        run: |
+          python3 v05/action.py
+          python3 v05/music.py
+          python3 v05/art.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("FishingFrontier-Expanded-source/build.gradle")
+          p.write_text(p.read_text().replace("version = '0.4.1'","version = '0.5.0'"))
+          p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
+          p.write_text(p.read_text().replace('version="0.4.1"','version="0.5.0"'))
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.4.1
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.4.1.jar
+          name: FishingFrontier-0.5.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.5.0.jar
           if-no-files-found: error
           retention-days: 14
