@@ -6,6 +6,7 @@ on:
       - 'FishingFrontier-Expanded-*-source*.zip'
       - '.github/workflows/build.yml'
       - 'overhaul/**'
+      - 'v04/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,13 +49,21 @@ jobs:
         run: |
           python3 overhaul/apply.py
           python3 overhaul/art.py
+      - name: Apply exploration and combat update
+        run: |
+          cp v04/SeaCharm.java FishingFrontier-Expanded-source/src/main/java/dev/fishingfrontier/
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python3 v04/progression.py
+          python3 v04/structures.py
+          python3 v04/combat.py
+          python3 v04/polish.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.3.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.3.0.jar
+          name: FishingFrontier-0.4.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.4.0.jar
           if-no-files-found: error
           retention-days: 14
