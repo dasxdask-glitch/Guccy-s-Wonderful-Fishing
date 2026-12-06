@@ -7,6 +7,7 @@ on:
       - '.github/workflows/build.yml'
       - 'overhaul/**'
       - 'v04/**'
+      - 'stationfix/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -61,13 +62,17 @@ jobs:
           python3 v04/combat.py
           python3 v04/polish.py
           python3 v04/curios.py
+      - name: Apply workstation and structure search fixes
+        run: |
+          python3 stationfix/apply.py
+          python3 stationfix/structures.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.4.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.4.0.jar
+          name: FishingFrontier-0.4.1
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.4.1.jar
           if-no-files-found: error
           retention-days: 14
