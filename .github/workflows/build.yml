@@ -112,13 +112,28 @@ jobs:
           PY
       - name: Repair structure generation and relic navigation
         run: python3 v08/worldgen_fix.py
+      - name: Require physical structure verification
+        run: |
+          python3 -m pip install --quiet nbtlib
+          python3 v08/verify_generation.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
+      - name: Test natural Phantom Shipyard generation on fresh server
+        working-directory: FishingFrontier-Expanded-source
+        env:
+          FRONTIER_WORLDGEN_SMOKE: '1'
+        run: |
+          set -o pipefail
+          mkdir -p run
+          printf 'eula=true\n' > run/eula.txt
+          printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-smoke-world\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
+          timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
+          grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.8.1
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.1.jar
+          name: FishingFrontier-0.8.2
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.2.jar
           if-no-files-found: error
           retention-days: 14
