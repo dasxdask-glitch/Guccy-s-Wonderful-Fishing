@@ -12,6 +12,7 @@ on:
       - 'v06/**'
       - 'v07/**'
       - 'v08/**'
+      - 'v09/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -116,6 +117,17 @@ jobs:
         run: |
           python3 -m pip install --quiet nbtlib
           python3 v08/verify_generation.py
+      - name: Apply tougher bosses and vanilla-style item artwork
+        run: |
+          python3 v09/combat.py
+          python3 v09/vanilla_art.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("FishingFrontier-Expanded-source/build.gradle")
+          p.write_text(p.read_text().replace("version = '0.8.2'","version = '0.9.0'"))
+          p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
+          p.write_text(p.read_text().replace('version="0.8.2"','version="0.9.0"'))
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -133,7 +145,7 @@ jobs:
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.8.2
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.2.jar
+          name: FishingFrontier-0.9.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.9.0.jar
           if-no-files-found: error
           retention-days: 14
