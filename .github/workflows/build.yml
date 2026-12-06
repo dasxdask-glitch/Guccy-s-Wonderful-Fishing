@@ -5,6 +5,7 @@ on:
     paths:
       - 'FishingFrontier-Expanded-*-source*.zip'
       - '.github/workflows/build.yml'
+      - 'overhaul/**'
   workflow_dispatch:
 permissions:
   contents: read
