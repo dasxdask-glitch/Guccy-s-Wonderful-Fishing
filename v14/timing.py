@@ -18,5 +18,10 @@ rep("r.echo=24;","r.echo=36;")
 # A longer recovery leaves a safe punish window after the charge.
 rep("r.duration=a.kind()==DASH?Math.min(11,a.recovery()-3):18;","r.duration=a.kind()==DASH?Math.min(16,a.recovery()-6):24;")
 # Royal Pursuit and other charges stay locked on the initial warning direction.
+# Replace the repeated expanding double rings with two small bursts (14 particles total).
+rep("if(r.transition%3==0){double rad=1+(28-r.transition)*.22;ring(w,m.position(),rad,particle(r.id),r.transition*.05);ring(w,m.position(),rad,ParticleTypes.END_ROD,1);}","""if(r.transition==28||r.transition==1){
+    Vec3 c=m.getBoundingBox().getCenter();
+    w.sendParticles(particle(r.id),c.x,c.y,c.z,r.transition==28?8:6,.4,.35,.4,.025);
+   }""")
 p.write_text(s)
 print("All boss attacks now give longer telegraphs and recovery; health, damage, movement and 3D aiming preserved.")
