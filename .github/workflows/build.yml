@@ -11,6 +11,7 @@ on:
       - 'v05/**'
       - 'v06/**'
       - 'v07/**'
+      - 'v08/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -98,13 +99,24 @@ jobs:
           p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
           p.write_text(p.read_text().replace('version="0.6.0"','version="0.7.0"'))
           PY
+      - name: Apply artwork overhaul and safe locate interception
+        run: |
+          python3 v08/art.py
+          python3 v08/safe_locate.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("FishingFrontier-Expanded-source/build.gradle")
+          p.write_text(p.read_text().replace("version = '0.7.0'","version = '0.8.0'"))
+          p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
+          p.write_text(p.read_text().replace('version="0.7.0"','version="0.8.0"'))
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.7.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.7.0.jar
+          name: FishingFrontier-0.8.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.8.0.jar
           if-no-files-found: error
           retention-days: 14
