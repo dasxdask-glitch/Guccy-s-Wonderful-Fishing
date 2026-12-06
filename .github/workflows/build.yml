@@ -43,13 +43,17 @@ jobs:
               raise SystemExit("Expected exactly one ambiguous attachment constructor")
           p.write_text(source.replace(old, new), encoding="utf-8")
           PY
+      - name: Apply visual and boss overhaul
+        run: |
+          python3 overhaul/apply.py
+          python3 overhaul/art.py
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.2.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.2.0.jar
+          name: FishingFrontier-0.3.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.3.0.jar
           if-no-files-found: error
           retention-days: 14
