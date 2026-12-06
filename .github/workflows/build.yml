@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'FishingFrontier-Expanded-0.2.0-source.zip'
+      - 'FishingFrontier-Expanded-*-source*.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +22,14 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - name: Extract mod source
-        run: unzip -q FishingFrontier-Expanded-0.2.0-source.zip
+        run: |
+          shopt -s nullglob
+          archives=(FishingFrontier-Expanded-*-source*.zip)
+          if [[ ${#archives[@]} -ne 1 ]]; then
+            echo "Expected exactly one Fishing Frontier source ZIP; found ${#archives[@]}"
+            exit 1
+          fi
+          unzip -q "${archives[0]}"
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
