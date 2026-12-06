@@ -13,6 +13,7 @@ on:
       - 'v07/**'
       - 'v08/**'
       - 'v09/**'
+      - 'v10/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -128,6 +129,19 @@ jobs:
           p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
           p.write_text(p.read_text().replace('version="0.8.2"','version="0.9.0"'))
           PY
+      - name: Apply arena rituals, combat presentation and artwork
+        run: |
+          python3 v10/ritual.py
+          python3 v10/arena_art.py
+          python3 v10/art.py
+          python3 v10/presentation.py
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("FishingFrontier-Expanded-source/build.gradle")
+          p.write_text(p.read_text().replace("version = '0.9.0'","version = '0.10.0'"))
+          p=Path("FishingFrontier-Expanded-source/src/main/resources/META-INF/neoforge.mods.toml")
+          p.write_text(p.read_text().replace('version="0.9.0"','version="0.10.0"'))
+          PY
       - name: Compile mod
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -142,10 +156,16 @@ jobs:
           printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-smoke-world\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
           timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
           grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
+      - name: Upload real texture contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishingFrontier-texture-preview
+          path: frontier-textures.png
+          if-no-files-found: error
       - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-0.9.0
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.9.0.jar
+          name: FishingFrontier-0.10.0
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-0.10.0.jar
           if-no-files-found: error
           retention-days: 14
