@@ -158,7 +158,7 @@ jobs:
           python3 v12/art.py
           python3 v13/combat.py
           python3 v13/art.py
-      - name: Apply exploration, economy, equipment and quality-of-life overhaul
+      - name: Apply fishing, boss, pixel-art and enchantment updates
         run: |
           python3 v14/progression.py
           python3 v14/market.py
