@@ -196,7 +196,9 @@ public final class VictoryLoot {
   boolean water=w.getFluidState(pos).is(FluidTags.WATER);
   if(!w.setBlockAndUpdate(pos,Blocks.CHEST.defaultBlockState().setValue(ChestBlock.WATERLOGGED,water)))return false;
   if(!(w.getBlockEntity(pos) instanceof ChestBlockEntity chest))return false;
-  chest.setCustomName(name(id));
+  ItemStack namedChest=new ItemStack(Items.CHEST);
+  namedChest.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,name(id));
+  chest.applyComponentsFromItemStack(namedChest);
   List<ItemStack> loot=rewards(id,new Random(w.getSeed()^altar.asLong()^id));
   // Distribute stacks across the 27 slots, without overwriting existing loot.
   List<Integer> slots=new ArrayList<>();for(int i=0;i<27;i++)slots.add(i);
