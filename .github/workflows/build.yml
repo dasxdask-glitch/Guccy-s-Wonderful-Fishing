@@ -20,6 +20,7 @@ on:
       - 'v14/**'
       - 'v15/**'
       - 'v16/**'
+      - 'v17/**'
   workflow_dispatch:
 concurrency:
   group: fishingfrontier-${{ github.ref }}
@@ -170,6 +171,8 @@ jobs:
           python3 v15/boss_health.py
           python3 v16/exploration.py
           python3 v16/astral.py
+          python3 v17/encounters.py
+          python3 v17/rewards.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -200,6 +203,7 @@ jobs:
           grep -F 'FRONTIER_WORLDGEN_PASS: Phantom Shipyard generated with physical marker' worldgen-smoke.log
           grep -F 'FRONTIER_COMBAT_GEOMETRY_PASS' worldgen-smoke.log
           grep -F 'FRONTIER_HEALTH_CONTACT_PASS' worldgen-smoke.log
+          grep -F 'FRONTIER_VICTORY_CACHE_PASS' worldgen-smoke.log
       - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
@@ -211,6 +215,7 @@ jobs:
             frontier-equipment-and-materials.png
             frontier-crates.png
             frontier-astral-set.png
+            frontier-boss-rewards.png
           if-no-files-found: error
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
@@ -222,7 +227,7 @@ jobs:
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.1.4
-          path: FrontierBosses-source/build/libs/frontierbosses-1.1.4.jar
+          name: FrontierBosses-1.2.0
+          path: FrontierBosses-source/build/libs/frontierbosses-1.2.0.jar
           if-no-files-found: error
           retention-days: 14
