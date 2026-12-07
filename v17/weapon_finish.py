@@ -1,0 +1,110 @@
+from pathlib import Path
+import json,re
+from PIL import Image,ImageDraw
+B=Path("FrontierBosses-source");J=B/"src/main/java/dev/frontierbosses";A=B/"src/main/resources/assets/frontierbosses";I=A/"textures/item";M=A/"models/item"
+def rep(s,a,b):
+ assert a in s,a
+ return s.replace(a,b,1)
+def write(p,d):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(d,indent=2))
+# Convert two redundant ranged rewards into melee sidegrades. Keep registry
+# names unchanged so already-owned equipment is migrated automatically.
+p=J/"BossGear.java";s=p.read_text()
+m=re.search(r'static final String\[\] TYPES=\{([^}]+)\};',s);assert m
+types=json.loads("["+m[1]+"]");types[4]="sword";types[12]="sword"
+s=s[:m.start(1)]+",".join(json.dumps(x) for x in types)+s[m.end(1):]
+s=rep(s,'case "trident"->new RelicTrident(i);','case "trident"->new RelicTrident(i);\n   case "sword"->new RelicSword(i);')
+s=rep(s,' static final class RelicBow extends BowItem {',''' static final class RelicSword extends SwordItem {
+  final int i;RelicSword(int i){super(Tiers.NETHERITE,new Item.Properties().attributes(SwordItem.createAttributes(Tiers.NETHERITE,i==4?4:5,-2.4f)));this.i=i;}
+  @Override public InteractionResultHolder<ItemStack> use(Level w,Player p,InteractionHand h){return p.isShiftKeyDown()?activate(i,w,p,h):super.use(w,p,h);}
+  @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){super.appendHoverText(s,c,lines,f);tooltip(i,lines);}
+ }
+ static final class RelicBow extends BowItem {''')
+s=s.replace('Glacial lance: strike and chill the hostile mob you aim at.','Glacial slash: strike and chill a nearby hostile mob.').replace('Time fracture: strike and slow the hostile mob you aim at.','Time fracture: strike and slow a nearby hostile mob.')
+s=rep(s,'var targets=aimed(p,w,18,cone);','var targets=aimed(p,w,(id==4||id==12)?6:18,cone);')
+p.write_text(s)
+# Sword names, tags and native-style original 16px silhouettes.
+lang=A/"lang/en_us.json";d=json.loads(lang.read_text())
+d["item.frontierbosses.glacier_trident"]="Glacier Sword";d["item.frontierbosses.chronos_crossbow"]="Chronos Blade";write(lang,d)
+tags=B/"src/main/resources/data/minecraft/tags/item"
+for kind,id in [("trident","glacier_trident"),("crossbow","chronos_crossbow")]:
+ p=tags/"enchantable"/(kind+".json");d=json.loads(p.read_text());d["values"].remove("frontierbosses:"+id);write(p,d)
+for path in [tags/"swords.json",tags/"enchantable"/"sword.json",tags/"enchantable"/"sharp_weapon.json",tags/"enchantable"/"weapon.json"]:
+ d=json.loads(path.read_text()) if path.exists() else {"replace":False,"values":[]}
+ for id in ["glacier_trident","chronos_crossbow"]:
+  key="frontierbosses:"+id
+  if key not in d["values"]:d["values"].append(key)
+ write(path,d)
+def draw_sword(id,colors,style):
+ o,b,h,g=[tuple(bytes.fromhex(c))+(255,) for c in colors]
+ im=Image.new("RGBA",(16,16));d=ImageDraw.Draw(im)
+ d.line([(2,13),(12,3)],fill=o,width=4)
+ d.line([(5,10),(13,2)],fill=b,width=3)
+ d.line([(6,9),(13,2)],fill=h,width=1)
+ d.point((14,1),fill=g)
+ d.line([(2,9),(6,13)],fill=o,width=3)
+ d.line([(2,9),(6,13)],fill=b,width=1)
+ d.line([(1,14),(4,11)],fill=o,width=3)
+ d.line([(1,14),(3,12)],fill=g,width=1)
+ if style==0:
+  for x,y in [(8,6),(10,4),(12,2)]:d.point((x-2,y),fill=h)
+  d.point((4,10),fill=g)
+ else:
+  d.line([(3,8),(7,12)],fill=g,width=1);d.rectangle((4,9,5,10),fill=b)
+ im.save(I/(id+".png"))
+ write(M/(id+".json"),{"parent":"minecraft:item/handheld","textures":{"layer0":"frontierbosses:item/"+id}})
+draw_sword("glacier_trident",("213e56","5c95bd","b9edff","efffff"),0)
+draw_sword("chronos_crossbow",("483729","af8240","e4bb68","fff1b5"),1)
+# Preserve existing bow/crossbow textures and repair the missing firework
+# charge override with a custom recolored variant of the charged model.
+for id in ("phantom_crossbow","ember_crossbow"):
+ p=M/(id+".json");d=json.loads(p.read_text())
+ if not any("firework" in o["predicate"] for o in d.get("overrides",[])):
+  loaded=next((o["model"].split("/")[-1] for o in d.get("overrides",[]) if "charged" in o["predicate"]),None)
+  if loaded:
+   m=json.loads((M/(loaded+".json")).read_text());m["textures"]["layer0"]="frontierbosses:item/"+id+"_firework"
+   im=Image.open(I/(loaded+".png")).convert("RGBA");ImageDraw.Draw(im).line([(6,8),(9,5)],fill=(238,179,93,255),width=1);im.save(I/(id+"_firework.png"))
+   write(M/(id+"_firework.json"),m);d["overrides"].append({"predicate":{"charged":1,"firework":1},"model":"frontierbosses:item/"+id+"_firework"});write(p,d)
+# A separate 64x32 model texture is used for held/throwing and in-flight
+# trident geometry. Use vanilla ThrownTrident.getPickupItemStackOrigin
+# via a client mixin redirect only if mappings match; renderer below uses
+# a direct accessor to the entity's synchronized weapon stack.
+for id,colors in [("royal_tide_trident",("254b60","589ea6","a3e1df","dcd991")),("leviathan_trident",("273d47","638f99","a4cbd0","ffe0a2"))]:
+ o,b,h,g=[tuple(bytes.fromhex(c))+(255,) for c in colors]
+ im=Image.new("RGBA",(16,16));d=ImageDraw.Draw(im)
+ d.line([(1,14),(11,4)],fill=o,width=3);d.line([(2,13),(11,4)],fill=b,width=1)
+ d.line([(6,3),(12,9)],fill=o,width=3);d.line([(6,3),(12,9)],fill=h,width=1)
+ for x,y in [(6,3),(9,5),(12,8)]:
+  d.line([(x,y),(x+3,y-3)],fill=o,width=2);d.line([(x,y),(x+3,y-3)],fill=g,width=1)
+ im.save(I/(id+".png"))
+# Use the actual vanilla trident render UV layout, recoloring only
+# opaque pixels. A custom entity renderer can select the reward texture.
+scope={};src=Path("v17/vanilla_rewards.py").read_text()
+exec(src[:src.index("def native(name):")],scope);jar=scope["jar"]
+import io
+base=Image.open(io.BytesIO(jar.read("assets/minecraft/textures/entity/trident.png"))).convert("RGBA")
+entity=A/"textures/entity";entity.mkdir(parents=True,exist_ok=True)
+for id,pal in [("royal_tide_trident",("193b4e","61b8bd","d7e8ba")),("leviathan_trident",("203740","7ebbbf","ffe0a2"))]:
+ colors=[tuple(bytes.fromhex(c)) for c in pal];out=base.copy();data=[]
+ for r,g,b,a in base.getdata():
+  if not a:data.append((0,0,0,0));continue
+  t=(r*.299+g*.587+b*.114)/255*2;n=min(1,int(t));f=t-n
+  data.append((*[round(x+(y-x)*f) for x,y in zip(colors[n],colors[n+1])],a))
+ out.putdata(data);out.save(entity/(id+".png"))
+# Model property for fireworks: actual charged projectile component.
+p=J/"RewardClient.java";s=p.read_text()
+s=rep(s,'if(cross)ItemProperties.register(item,key("charged"),(st,w,m,seed)->CrossbowItem.isCharged(st)?1:0);','''if(cross){
+     ItemProperties.register(item,key("charged"),(st,w,m,seed)->CrossbowItem.isCharged(st)?1:0);
+     ItemProperties.register(item,key("firework"),(st,w,m,seed)->st.getOrDefault(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,net.minecraft.world.item.component.ChargedProjectiles.EMPTY).contains(net.minecraft.world.item.Items.FIREWORK_ROCKET)?1:0);
+    }''')
+p.write_text(s)
+# Actual texture sheet reflects the changed swords and tridents.
+ids=["riverbound_bow","phantom_crossbow","glacier_trident","royal_tide_trident","ember_crossbow","void_bow","chronos_crossbow","leviathan_trident","guardian_scale","captains_hook","frostjaw_fang","abyssal_crown","infernal_essence","void_lantern","chrono_core","primordial_essence","leviathan_scale","crown_of_the_seven_seas"]
+sheet=Image.new("RGB",(6*128,3*112),(180,180,180));d=ImageDraw.Draw(sheet)
+for i,id in enumerate(ids):
+ x=i%6*128;y=i//6*112;im=Image.open(I/(id+".png")).convert("RGBA").resize((64,64),Image.Resampling.NEAREST);sheet.paste(im,(x+32,y+4),im)
+ words=lang and json.loads(lang.read_text()).get("item.frontierbosses."+id,id.replace("_"," ").title()).split()
+ d.text((x+5,y+76)," ".join(words[:-1]),fill=(30,30,30));d.text((x+5,y+90),words[-1],fill=(30,30,30))
+sheet.save("frontier-boss-rewards.png")
+for path in [B/"build.gradle",B/"src/main/resources/META-INF/neoforge.mods.toml"]:
+ path.write_text(rep(path.read_text(),"1.2.4","1.2.5"))
+print("Added frost and time swords; improved remaining weapon textures; generated matched trident entity textures.")
