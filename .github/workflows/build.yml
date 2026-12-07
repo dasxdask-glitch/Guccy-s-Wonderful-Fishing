@@ -175,6 +175,7 @@ jobs:
           python3 v17/rewards.py
           python3 v17/astral_powers.py
           python3 v17/reward_polish.py
+          python3 v17/arena_reset.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -206,6 +207,7 @@ jobs:
           grep -F 'FRONTIER_COMBAT_GEOMETRY_PASS' worldgen-smoke.log
           grep -F 'FRONTIER_HEALTH_CONTACT_PASS' worldgen-smoke.log
           grep -F 'FRONTIER_VICTORY_CACHE_PASS' worldgen-smoke.log
+          grep -F 'FRONTIER_ARENA_RESET_PASS' worldgen-smoke.log
       - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
@@ -229,7 +231,7 @@ jobs:
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.2.1
-          path: FrontierBosses-source/build/libs/frontierbosses-1.2.1.jar
+          name: FrontierBosses-1.2.2
+          path: FrontierBosses-source/build/libs/frontierbosses-1.2.2.jar
           if-no-files-found: error
           retention-days: 14
