@@ -181,6 +181,7 @@ jobs:
           python3 v17/lodge_finish.py
           python3 v17/fishing_finish.py
           python3 v17/weapon_finish.py
+          python3 v17/vanilla_finish.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -198,6 +199,7 @@ jobs:
           printf 'level-seed=12345\ngenerate-structures=true\nlevel-name=frontier-fishing-smoke\nonline-mode=false\nview-distance=4\nsimulation-distance=4\n' > run/server.properties
           timeout 540s gradle runServer --no-daemon --stacktrace | tee worldgen-smoke.log
           grep -F 'FRONTIER_WORLDGEN_PASS: Fishing Outpost generated with physical marker' worldgen-smoke.log
+          grep -F 'FRONTIER_ENCHANTMENT_TAGS_PASS' worldgen-smoke.log
       - name: Test standalone Frontier Bosses on fresh server
         working-directory: FrontierBosses-source
         env:
@@ -214,6 +216,7 @@ jobs:
           grep -F 'FRONTIER_VICTORY_CACHE_PASS' worldgen-smoke.log
           grep -F 'FRONTIER_ARENA_RESET_PASS' worldgen-smoke.log
           grep -F 'FRONTIER_REWARD_UPGRADE_PASS' worldgen-smoke.log
+          grep -F 'FRONTIER_ENCHANTMENT_TAGS_PASS' worldgen-smoke.log
       - name: Upload real texture contact sheets
         uses: actions/upload-artifact@v4
         with:
@@ -230,14 +233,14 @@ jobs:
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-1.1.6
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.6.jar
+          name: FishingFrontier-1.1.7
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.7.jar
           if-no-files-found: error
           retention-days: 14
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.2.5
-          path: FrontierBosses-source/build/libs/frontierbosses-1.2.5.jar
+          name: FrontierBosses-1.2.6
+          path: FrontierBosses-source/build/libs/frontierbosses-1.2.6.jar
           if-no-files-found: error
           retention-days: 14
