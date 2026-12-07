@@ -169,6 +169,7 @@ jobs:
           python3 v15/lodges.py
           python3 v15/boss_health.py
           python3 v16/exploration.py
+          python3 v16/astral.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -209,18 +210,19 @@ jobs:
             frontier-compasses.png
             frontier-equipment-and-materials.png
             frontier-crates.png
+            frontier-astral-set.png
           if-no-files-found: error
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-1.1.3
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.3.jar
+          name: FishingFrontier-1.1.4
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.4.jar
           if-no-files-found: error
           retention-days: 14
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.1.3
-          path: FrontierBosses-source/build/libs/frontierbosses-1.1.3.jar
+          name: FrontierBosses-1.1.4
+          path: FrontierBosses-source/build/libs/frontierbosses-1.1.4.jar
           if-no-files-found: error
           retention-days: 14
