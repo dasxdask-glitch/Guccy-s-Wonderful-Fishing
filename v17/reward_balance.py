@@ -35,6 +35,7 @@ p.write_text(s)
 # Increase boss rewards progressively, with useful loot rather than filler.
 # Keep the entire chest under 27 stacks and all existing weapon IDs.
 p=J/"VictoryLoot.java";s=p.read_text()
+s=rep(s,"static void add(List<ItemStack> out,Item item,int count){out.add(new ItemStack(item,count));}","static void add(List<ItemStack> out,Item item,int count){while(count>0){ItemStack st=new ItemStack(item);int n=Math.min(count,st.getMaxStackSize());st.setCount(n);out.add(st);count-=n;}}")
 start=s.index(" static List<ItemStack> rewards(")
 s=s[:start]+''' static List<ItemStack> rewards(int id,Random rng){
   List<ItemStack> a=new ArrayList<>();
