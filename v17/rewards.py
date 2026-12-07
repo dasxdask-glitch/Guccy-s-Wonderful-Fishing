@@ -70,9 +70,12 @@ final class BossGear {
  }
  static InteractionResultHolder<ItemStack> activate(int i,Level level,Player player,InteractionHand hand){
   ItemStack st=player.getItemInHand(hand);
-  if(player.getCooldowns().isOnCooldown(st.getItem()))return InteractionResultHolder.fail(st);
   if(player instanceof ServerPlayer p&&level instanceof ServerLevel w){
    if(p.isSpectator())return InteractionResultHolder.fail(st);
+   long now=w.getServer().overworld().getGameTime();
+   long remaining=p.getPersistentData().getLong("frontierbosses_gear_ready")-now;
+   if(remaining>0){p.displayClientMessage(Component.literal("Ability ready in "+((remaining+19)/20)+"s."),true);return InteractionResultHolder.fail(st);}
+   p.getPersistentData().putLong("frontierbosses_gear_ready",now+1800);
    switch(i){
     case 0->{p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,300));p.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE,300));}
     case 1->p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,200));
@@ -91,7 +94,6 @@ final class BossGear {
     case 14->{for(Monster m:near(p,w,8)){m.hurt(w.damageSources().playerAttack(p),10f);push(p,m,.7);}}
     case 15->{p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,240));p.addEffect(new MobEffectInstance(MobEffects.REGENERATION,240));}
    }
-   for(String id:IDS)p.getCooldowns().addCooldown(FrontierBosses.item(id),1800);
    w.sendParticles(Bosses.particle(i/2),p.getX(),p.getY()+.8,p.getZ(),16,.6,.4,.6,.04);
    w.playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.8f,.9f);
    p.displayClientMessage(Component.literal(NOTES[i]).withStyle(ChatFormatting.AQUA),true);
@@ -305,6 +307,11 @@ for i,(id,title,kind,note) in enumerate(gear):
  # and hand animations remain vanilla; the item is still a real BowItem etc.
  write(A/"models/item"/(id+".json"),{"parent":"minecraft:item/handheld" if kind!="relic" else "minecraft:item/generated","textures":{"layer0":"frontierbosses:item/"+id}})
 write(langp,lang)
+# Include the custom weapons in vanilla enchantment support tags.
+tagroot=B/"src/main/resources/data/minecraft/tags/item/enchantable"
+for kind in ("bow","crossbow","trident"):
+ write(tagroot/(kind+".json"),{"replace":False,"values":["frontierbosses:"+id for id,title,k,note in gear if k==kind]})
+write(tagroot/"durability.json",{"replace":False,"values":["frontierbosses:"+id for id,title,k,note in gear if k!="relic"]})
 # Generate the actual final reward art contact sheet from the packaged PNGs.
 sheet=Image.new("RGB",(8*112,2*96),(180,180,180));d=ImageDraw.Draw(sheet)
 for i,(id,title,kind,note) in enumerate(gear):
