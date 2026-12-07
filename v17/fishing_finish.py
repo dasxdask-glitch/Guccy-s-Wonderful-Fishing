@@ -52,28 +52,46 @@ fields=[]
 for field in ("SHOP","COST","COUNT","LEVEL"):
  m=re.search(r'\b'+field+r'\s*=\s*\{([^}]+)\}',s);assert m,field
  fields.append(json.loads("["+m[1]+"]"))
-rows=[row for row in zip(*fields) if row[0] not in removed]
+rows=[row for row in zip(*fields) if row[0] not in removed and row[0] not in old]
 extras=[
 ("bread_crumbs",12,16,1),("maggot",20,8,1),("minnow_bait",36,8,5),("insect_bait",40,8,5),("frozen_bait",180,8,15),
 ("spinner_lure",180,1,5),("spoon_lure",260,1,12),("crystal_jig",420,1,20),
 ("fish_scales",65,8,5),("golden_scale",125,4,15),("frozen_crystal",160,4,20),("molten_core",240,4,30),("abyssal_pearl",300,4,40),("celestial_fragment",420,4,55),("tideforged_ingot",180,2,25),("astral_alloy",400,2,60),
 ("minecraft:string",32,8,1),("minecraft:bread",36,8,1),("minecraft:torch",24,16,1),("minecraft:coal",48,8,1),("minecraft:iron_ingot",80,8,5),("minecraft:copper_ingot",48,8,1),("minecraft:oak_boat",45,1,1),("minecraft:bucket",75,1,5),("minecraft:lead",40,2,5),("minecraft:compass",100,1,8),("minecraft:clock",150,1,12),("minecraft:name_tag",100,1,10),("minecraft:saddle",150,1,15),("minecraft:gold_ingot",110,8,12),("minecraft:lapis_lazuli",80,8,10),("minecraft:redstone",80,8,10),("minecraft:emerald",100,4,15),("minecraft:prismarine_shard",90,8,10),("minecraft:prismarine_crystals",120,8,15),("minecraft:amethyst_shard",96,8,10),("minecraft:nautilus_shell",100,2,20),("minecraft:experience_bottle",200,4,20),("minecraft:ender_pearl",120,4,25),("minecraft:blaze_rod",120,4,30),("minecraft:diamond",240,3,35),("minecraft:golden_apple",180,1,30),("minecraft:heart_of_the_sea",360,1,45),("minecraft:shulker_shell",450,2,55),("minecraft:netherite_scrap",550,1,65)]
-known={r[0] for r in rows};rows.extend(r for r in extras if r[0] not in known)
+known={r[0] for r in rows};rows.extend(r for r in extras if r[0] not in known and r[0] not in old and r[0] not in removed)
 for i,field in enumerate(("SHOP","COST","COUNT","LEVEL")):
  s,n=re.subn(r'(\b'+field+r'\s*=\s*)\{[^}]+\}',lambda m:m[1]+"{"+",".join(json.dumps(row[i]) for row in rows)+"}",s,count=1);assert n==1
 s=s.replace('"collector_bobber"','"diamond_crate"')
 s=rep(s,"Profile.give(p,SHOP[i],COUNT[i]);","Profile.give(p,new net.minecraft.world.item.ItemStack(ForgedGear.ingredient(SHOP[i]),COUNT[i]));")
 p.write_text(s)
 # Rods are specialized rather than an increasing RPG luck/speed scale.
-p=J/"FrontierRod.java";s=p.read_text()
-s,n=re.subn(r'\s*if \(player instanceof ServerPlayer server && player\.fishing == null && !player\.isCreative\(\).*?\n\s*\}', '',s,count=1,flags=re.S) # the restriction was already removed by earlier overlays
-# Replace only the old level and stat tooltip lines, independent of indentation.
-i=s.index('lines.add(Component.literal("Fishing Level ');i=s.rfind('\n',0,i)+1
-j=s.index('for(String slot:',i);j=s.rfind('\n',0,j)+1
-s=s[:i]+'''        lines.add(Component.literal(RodSpecialty.description(rod.id())).withStyle(ChatFormatting.AQUA));
-'''+s[j:]
-s=s.replace('new String[]{"hook","line","bobber","lure"}','new String[]{"lure"}').replace('Reel in normally. Better rods increase rare catches.','Reel in normally; choose the rod for your fishing conditions.')
-p.write_text(s)
+# Write the short rod class directly rather than patching obsolete tooltip text.
+(J/"FrontierRod.java").write_text('''package dev.fishingfrontier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import java.util.List;
+public final class FrontierRod extends FishingRodItem {
+ public final Catalog.Rod rod;
+ public FrontierRod(Catalog.Rod rod){super(new Item.Properties().durability(rod.durability()));this.rod=rod;}
+ @Override public InteractionResultHolder<ItemStack> use(Level world,Player player,InteractionHand hand){
+  ItemStack st=player.getItemInHand(hand);
+  if(player instanceof ServerPlayer server&&SpecialFishing.tryCast(server,this,hand))return InteractionResultHolder.consume(st);
+  return super.use(world,player,hand);
+ }
+ @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
+  lines.add(Component.literal(RodSpecialty.description(rod.id())).withStyle(ChatFormatting.AQUA));
+  String lure=Profile.attached(stack,"lure");
+  if(!lure.isEmpty())lines.add(Component.literal("Lure: "+Expansion.title(lure)).withStyle(ChatFormatting.GOLD));
+  lines.add(Component.literal("Choose the rod for the fishing conditions.").withStyle(ChatFormatting.GRAY));
+ }
+}
+''')
 # Preserve rod IDs, durability and crafting recipes. Level/speed/luck fields
 # remain for old internal callers but are no longer a stat ladder.
 p=J/"Catalog.java";s=p.read_text()
@@ -123,10 +141,13 @@ final class RodSpecialty {
 }
 ''')
 edit("FishingEvents",lambda s:rep(s,"rod.rod.luck()","RodSpecialty.luck(rod.rod.id(),w,pos)"))
-edit("SpecialFishing",lambda s:rep(rep(rep(s,"nether&&rod.rod.level()<40||end&&rod.rod.level()<80","nether&&!RodSpecialty.lava(rod.rod.id())||end&&!RodSpecialty.voidFishing(rod.rod.id())"),"Math.max(30,100-rod.rod.speed()/2)","rod.rod.id().equals(\"primordial_fishing_rod\")?80:60"),"r.rod.luck()","RodSpecialty.luck(r.rod.id(),q.world,q.pos)"))
+edit("SpecialFishing",lambda s:rep(rep(rep(s,"nether&&rod.rod.level()<15||end&&rod.rod.level()<25","nether&&!RodSpecialty.lava(rod.rod.id())||end&&!RodSpecialty.voidFishing(rod.rod.id())"),"Math.max(30,100-rod.rod.speed()/2)","rod.rod.id().equals(\"primordial_fishing_rod\")?80:60"),"r.rod.luck()","RodSpecialty.luck(r.rod.id(),q.world,q.pos)"))
 edit("CatchRewards",lambda s:rep(rep(s,"LureEffects.quality(rod,rng.nextInt(100))","RodSpecialty.quality(rod,LureEffects.quality(rod,rng.nextInt(100)))"),"LureEffects.treasure(rod)","LureEffects.treasure(rod)+RodSpecialty.treasure(rod)"))
-# Add real extra catch and coin specialties to the ordinary catch event.
-edit("FishingEvents",lambda s:rep(s,"event.getDrops().set(0,","if(rod.rod.id().equals(\"iron_fishing_rod\")&&f.tier()==0&&p.getRandom().nextFloat()<.2f)Profile.give(p,new ItemStack(FishingFrontier.item(f.id())));if(rod.rod.id().equals(\"emerald_fishing_rod\")&&p.getRandom().nextFloat()<.35f)Profile.coins(p,8);\n                event.getDrops().set(0,"))
+# Apply the iron and emerald specialties on the shared catch reward path.
+p=J/"CatchRewards.java";s=p.read_text()
+s,n=re.subn(r'(\w+\.rod\.id\(\)\.equals\()"primordial_fishing_rod"\)',r'\1"iron_fishing_rod")&&f.tier()==0',s,count=1);assert n==1
+s=rep(s,'Journal.ensureDaily(p);Profile.record(p,f,kg);','if(RodSpecialty.id(rod).equals("emerald_fishing_rod")&&rng.nextFloat()<.35f)Profile.coins(p,8);\n  Journal.ensureDaily(p);Profile.record(p,f,kg);')
+p.write_text(s)
 # Simplify armor to native Netherite geometry. Keep every approved fish.
 scope={};exec(Path("v13/art.py").read_text().split("for tier,palette in",1)[0],scope)
 vanilla=scope["vanilla"]
