@@ -66,11 +66,13 @@ s=rep(s,"Profile.give(p,SHOP[i],COUNT[i]);","Profile.give(p,new net.minecraft.wo
 p.write_text(s)
 # Rods are specialized rather than an increasing RPG luck/speed scale.
 p=J/"FrontierRod.java";s=p.read_text()
-s,n=re.subn(r'\s*if \(player instanceof ServerPlayer server && player\.fishing == null && !player\.isCreative\(\).*?\n\s*\}', '',s,count=1,flags=re.S);assert n==1
-i=s.index('        lines.add(Component.literal("Fishing Level ');j=s.index('        for(String slot:',i)
+s,n=re.subn(r'\s*if \(player instanceof ServerPlayer server && player\.fishing == null && !player\.isCreative\(\).*?\n\s*\}', '',s,count=1,flags=re.S) # the restriction was already removed by earlier overlays
+# Replace only the old level and stat tooltip lines, independent of indentation.
+i=s.index('lines.add(Component.literal("Fishing Level ');i=s.rfind('\n',0,i)+1
+j=s.index('for(String slot:',i);j=s.rfind('\n',0,j)+1
 s=s[:i]+'''        lines.add(Component.literal(RodSpecialty.description(rod.id())).withStyle(ChatFormatting.AQUA));
 '''+s[j:]
-s=s.replace('new String[]{"hook","line","bobber","lure"}','new String[]{"lure"}')
+s=s.replace('new String[]{"hook","line","bobber","lure"}','new String[]{"lure"}').replace('Reel in normally. Better rods increase rare catches.','Reel in normally; choose the rod for your fishing conditions.')
 p.write_text(s)
 # Preserve rod IDs, durability and crafting recipes. Level/speed/luck fields
 # remain for old internal callers but are no longer a stat ladder.
