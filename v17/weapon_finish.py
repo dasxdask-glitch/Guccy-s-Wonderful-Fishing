@@ -97,6 +97,68 @@ s=rep(s,'if(cross)ItemProperties.register(item,key("charged"),(st,w,m,seed)->Cro
      ItemProperties.register(item,key("firework"),(st,w,m,seed)->st.getOrDefault(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,net.minecraft.world.item.component.ChargedProjectiles.EMPTY).contains(net.minecraft.world.item.Items.FIREWORK_ROCKET)?1:0);
     }''')
 p.write_text(s)
+# Tag the vanilla thrown entity using its synced custom name. This keeps
+# loyalty, Riptide, enchantments, pickup and damage behavior in vanilla.
+(J/"RewardTridentStyle.java").write_text('''package dev.frontierbosses;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+@EventBusSubscriber(modid=FrontierBosses.ID)
+public final class RewardTridentStyle {
+ @SubscribeEvent public static void join(EntityJoinLevelEvent e){
+  if(e.getLevel().isClientSide()||!(e.getEntity() instanceof ThrownTrident t))return;
+  var st=t.getWeaponItem();if(st==null)return;
+  for(String id:new String[]{"royal_tide_trident","leviathan_trident"})if(st.is(FrontierBosses.item(id))){
+   t.setCustomName(Component.literal("frontierbosses:"+id));t.setCustomNameVisible(false);return;
+  }
+ }
+}
+''')
+(J/"RewardTridentRenderer.java").write_text('''package dev.frontierbosses;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.TridentModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ThrownTridentRenderer;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+public final class RewardTridentRenderer extends EntityRenderer<ThrownTrident>{
+ private final TridentModel model;
+ private final ThrownTridentRenderer vanilla;
+ public RewardTridentRenderer(EntityRendererProvider.Context context){super(context);model=new TridentModel(context.bakeLayer(ModelLayers.TRIDENT));vanilla=new ThrownTridentRenderer(context);}
+ static String variant(ThrownTrident t){
+  var name=t.getCustomName();if(name==null)return "";
+  String s=name.getString();
+  return s.equals("frontierbosses:royal_tide_trident")?"royal_tide_trident":s.equals("frontierbosses:leviathan_trident")?"leviathan_trident":"";
+ }
+ @Override public ResourceLocation getTextureLocation(ThrownTrident t){
+  String id=variant(t);
+  return id.isEmpty()?ThrownTridentRenderer.TRIDENT_LOCATION:ResourceLocation.fromNamespaceAndPath(FrontierBosses.ID,"textures/entity/"+id+".png");
+ }
+ @Override public void render(ThrownTrident t,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
+  if(variant(t).isEmpty()){vanilla.render(t,yaw,partial,pose,buffers,light);return;}
+  pose.pushPose();
+  pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partial,t.yRotO,t.getYRot())-90));
+  pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partial,t.xRotO,t.getXRot())+90));
+  model.renderToBuffer(pose,ItemRenderer.getFoilBufferDirect(buffers,model.renderType(getTextureLocation(t)),false,t.isFoil()),light,OverlayTexture.NO_OVERLAY);
+  pose.popPose();
+ }
+}
+''')
+p=J/"RewardClient.java";s=p.read_text()
+s=rep(s,' static ResourceLocation key(String path)', ''' @SubscribeEvent public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e){
+  e.registerEntityRenderer(net.minecraft.world.entity.EntityType.TRIDENT,RewardTridentRenderer::new);
+ }
+ static ResourceLocation key(String path)''')
+p.write_text(s)
 # Actual texture sheet reflects the changed swords and tridents.
 ids=["riverbound_bow","phantom_crossbow","glacier_trident","royal_tide_trident","ember_crossbow","void_bow","chronos_crossbow","leviathan_trident","guardian_scale","captains_hook","frostjaw_fang","abyssal_crown","infernal_essence","void_lantern","chrono_core","primordial_essence","leviathan_scale","crown_of_the_seven_seas"]
 sheet=Image.new("RGB",(6*128,3*112),(180,180,180));d=ImageDraw.Draw(sheet)
