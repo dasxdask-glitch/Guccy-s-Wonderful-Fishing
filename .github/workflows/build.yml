@@ -177,6 +177,7 @@ jobs:
           python3 v17/reward_polish.py
           python3 v17/arena_reset.py
           python3 v17/reward_balance.py
+          python3 v17/vanilla_rewards.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -233,7 +234,7 @@ jobs:
       - name: Upload Frontier Bosses JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FrontierBosses-1.2.3
-          path: FrontierBosses-source/build/libs/frontierbosses-1.2.3.jar
+          name: FrontierBosses-1.2.4
+          path: FrontierBosses-source/build/libs/frontierbosses-1.2.4.jar
           if-no-files-found: error
           retention-days: 14
