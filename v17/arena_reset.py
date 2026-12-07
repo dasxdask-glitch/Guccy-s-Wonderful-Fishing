@@ -81,11 +81,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid=FrontierBosses.ID)
 public final class ArenaLifecycle {
  static final int[] WIDTH='''+array([max(x[0],x[2]) for x in sizes])+''',HEIGHT='''+array([x[1] for x in sizes])+''';
- static final int ABANDON=2400,VICTORY=12000;
+ static final int ABANDON=2400,VICTORY=12000,EMPTY_GRACE=100,EXTRA_HEIGHT=16;
  static final class State extends SavedData{
   final Map<String,UUID> active=new HashMap<>();
   final Map<String,Long> ready=new HashMap<>();
-  final Map<String,Integer> empty=new HashMap<>();
+  final Map<String,Long> empty=new HashMap<>();
   static State read(CompoundTag n,HolderLookup.Provider h){
    State s=new State();CompoundTag a=n.getCompound("Active"),r=n.getCompound("Ready");
    for(String k:a.getAllKeys())try{s.active.put(k,UUID.fromString(a.getString(k)));}catch(IllegalArgumentException ignored){}
@@ -101,7 +101,7 @@ public final class ArenaLifecycle {
  static boolean inside(BlockPos altar,int id,Vec3 p){
   double half=WIDTH[id]/2.0;
   return Math.abs(p.x-(altar.getX()+.5))<=half&&Math.abs(p.z-(altar.getZ()+.5))<=half
-   &&p.y>=altar.getY()-1&&p.y<=altar.getY()+HEIGHT[id]+6;
+   &&p.y>=altar.getY()-1&&p.y<=altar.getY()+HEIGHT[id]-2+EXTRA_HEIGHT;
  }
  static boolean occupied(ServerLevel w,BlockPos pos,int id){
   for(ServerPlayer p:w.players())if(Bosses.canHit(p)&&inside(pos,id,p.position()))return true;
@@ -148,12 +148,12 @@ public final class ArenaLifecycle {
  static BlockPos pos(String k){return BlockPos.of(Long.parseLong(k.substring(k.indexOf(':')+1)));}
  @SubscribeEvent public static void tick(ServerTickEvent.Post e){
   for(ServerLevel w:e.getServer().getAllLevels()){
-   if(w.getGameTime()%20!=0)continue;
    State s=state(w);
    for(String k:new ArrayList<>(s.active.keySet())){
     int id=id(k);BlockPos p=pos(k);UUID uuid=s.active.get(k);
     if(occupied(w,p,id)){s.empty.remove(k);continue;}
-    if(s.empty.merge(k,1,Integer::sum)<3)continue;
+    long since=s.empty.computeIfAbsent(k,unused->w.getGameTime());
+    if(w.getGameTime()-since<EMPTY_GRACE)continue;
     var entity=w.getEntity(uuid);
     if(entity instanceof FrontierBoss m){
      w.sendParticles(ParticleTypes.REVERSE_PORTAL,m.getX(),m.getY()+.8,m.getZ(),12,.5,.5,.5,.02);
@@ -161,6 +161,7 @@ public final class ArenaLifecycle {
     }
     end(w,p,id,false);
    }
+   if(w.getGameTime()%20!=0)continue;
    for(String k:new ArrayList<>(s.ready.keySet())){
     BlockPos p=pos(k);if(w.hasChunkAt(p))reset(w,p,id(k));
    }
@@ -197,6 +198,8 @@ s=rep(s,'mob.discard();System.out.println("FRONTIER_VICTORY_CACHE_PASS");','''if
     fail(server,"Reset did not preserve permanent victory history");return;
    }
    if(!ArenaLifecycle.inside(altar,1,net.minecraft.world.phys.Vec3.atCenterOf(altar).add(0,8,0))||
+      !ArenaLifecycle.inside(altar,1,net.minecraft.world.phys.Vec3.atCenterOf(altar).add(0,ArenaLifecycle.HEIGHT[1]+12,0))||
+      ArenaLifecycle.inside(altar,1,net.minecraft.world.phys.Vec3.atCenterOf(altar).add(0,ArenaLifecycle.HEIGHT[1]+16,0))||
       ArenaLifecycle.inside(altar,1,net.minecraft.world.phys.Vec3.atCenterOf(altar).add(100,0,0))){
     fail(server,"Arena bounds incorrect");return;
    }
