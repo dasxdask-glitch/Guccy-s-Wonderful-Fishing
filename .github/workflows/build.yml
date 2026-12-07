@@ -173,6 +173,7 @@ jobs:
           python3 v16/astral.py
           python3 v17/encounters.py
           python3 v17/rewards.py
+          python3 v17/astral_powers.py
       - name: Compile standalone Fishing Frontier
         working-directory: FishingFrontier-Expanded-source
         run: gradle build --no-daemon --stacktrace
@@ -220,8 +221,8 @@ jobs:
       - name: Upload Fishing Frontier JAR
         uses: actions/upload-artifact@v4
         with:
-          name: FishingFrontier-1.1.4
-          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.4.jar
+          name: FishingFrontier-1.1.5
+          path: FishingFrontier-Expanded-source/build/libs/fishingfrontier-1.1.5.jar
           if-no-files-found: error
           retention-days: 14
       - name: Upload Frontier Bosses JAR
