@@ -54,16 +54,37 @@ def draw_sword(id,colors,style):
  write(M/(id+".json"),{"parent":"minecraft:item/handheld","textures":{"layer0":"frontierbosses:item/"+id}})
 draw_sword("glacier_trident",("213e56","5c95bd","b9edff","efffff"),0)
 draw_sword("chronos_crossbow",("483729","af8240","e4bb68","fff1b5"),1)
-# Preserve existing bow/crossbow textures and repair the missing firework
-# charge override with a custom recolored variant of the charged model.
-for id in ("phantom_crossbow","ember_crossbow"):
- p=M/(id+".json");d=json.loads(p.read_text())
- if not any("firework" in o["predicate"] for o in d.get("overrides",[])):
-  loaded=next((o["model"].split("/")[-1] for o in d.get("overrides",[]) if "charged" in o["predicate"]),None)
-  if loaded:
-   m=json.loads((M/(loaded+".json")).read_text());m["textures"]["layer0"]="frontierbosses:item/"+id+"_firework"
-   im=Image.open(I/(loaded+".png")).convert("RGBA");ImageDraw.Draw(im).line([(6,8),(9,5)],fill=(238,179,93,255),width=1);im.save(I/(id+"_firework.png"))
-   write(M/(id+"_firework.json"),m);d["overrides"].append({"predicate":{"charged":1,"firework":1},"model":"frontierbosses:item/"+id+"_firework"});write(p,d)
+# Rebuild all ranged weapon states explicitly. Vanilla model names and
+# texture names do not always match (crossbow_arrow vs crossbow_arrow,
+# or inherited texture slots). Never assume an earlier overlay made a PNG.
+import io
+scope={};src=Path("v17/vanilla_rewards.py").read_text()
+exec(src[:src.index("# Vanilla-sized inventory icons.")],scope)
+jar=scope["jar"];native=scope["native"];recolor=scope["recolor"];palettes=scope["palettes"]
+for id,kind,tier in [("riverbound_bow","bow",0),("phantom_crossbow","crossbow",1),("ember_crossbow","crossbow",4),("void_bow","bow",5)]:
+ root=json.loads(jar.read("assets/minecraft/models/item/"+kind+".json"))
+ display=root.get("display",{})
+ states=[("",kind if kind=="bow" else "crossbow_standby",None)]
+ for n in range(3):
+  pred={"pulling":1}
+  if n:pred["pull"]=[0,.65,.9][n] if kind=="bow" else [0,.58,1][n]
+  states.append(("_pulling_"+str(n),kind+"_pulling_"+str(n),pred))
+ if kind=="crossbow":states.extend([("_arrow","crossbow_arrow",{"charged":1}),("_firework","crossbow_firework",{"charged":1,"firework":1})])
+ overrides=[]
+ for suffix,base,pred in states:
+  im=recolor(native(base),palettes[tier]);im=im.resize((16,16),Image.Resampling.NEAREST)
+  # Small attached embellishments, consistent across draw states.
+  draw=ImageDraw.Draw(im);px=im.load();opaque=[(x,y) for y in range(16) for x in range(16) if px[x,y][3]]
+  if opaque:
+   for tx,ty,dx,dy in ([(3,3,-1,0),(11,12,0,1)] if tier==0 else [(2,4,-1,0),(12,3,1,-1)] if tier==1 else [(3,3,0,-1),(13,5,1,0)] if tier==4 else [(7,2,0,-1),(13,10,1,0)]):
+    x,y=min(opaque,key=lambda q:(q[0]-tx)**2+(q[1]-ty)**2)
+    draw.point((x,y),fill=(*bytes.fromhex(palettes[tier][3]),255))
+    if 0<=x+dx<16 and 0<=y+dy<16:draw.point((x+dx,y+dy),fill=(*bytes.fromhex(palettes[tier][1]),255))
+  im.save(I/(id+suffix+".png"))
+  model={"parent":"minecraft:item/generated","textures":{"layer0":"frontierbosses:item/"+id+suffix},"display":display}
+  write(M/(id+suffix+".json"),model)
+  if pred is not None:overrides.append({"predicate":pred,"model":"frontierbosses:item/"+id+suffix})
+ model=json.loads((M/(id+".json")).read_text());model["overrides"]=overrides;write(M/(id+".json"),model)
 # A separate 64x32 model texture is used for held/throwing and in-flight
 # trident geometry. Use vanilla ThrownTrident.getPickupItemStackOrigin
 # via a client mixin redirect only if mappings match; renderer below uses
