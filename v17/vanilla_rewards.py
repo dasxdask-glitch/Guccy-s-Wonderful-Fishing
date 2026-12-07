@@ -16,7 +16,13 @@ with urllib.request.urlopen(info["url"],timeout=120) as f:raw=f.read()
 assert hashlib.sha1(raw).hexdigest()==info["sha1"]
 jar=zipfile.ZipFile(io.BytesIO(raw))
 def native(name):
- return Image.open(io.BytesIO(jar.read("assets/minecraft/textures/item/"+name+".png"))).convert("RGBA")
+ # A few vanilla inventory models use block textures, and not every
+ # vanilla item has its own flat PNG. Resolve both namespaces.
+ for kind in ("item","block"):
+  path="assets/minecraft/textures/"+kind+"/"+name+".png"
+  if path in jar.namelist():
+   return Image.open(io.BytesIO(jar.read(path))).convert("RGBA")
+ raise KeyError(name)
 def rgb(s):return tuple(bytes.fromhex(s))
 palettes=[
 ("152c25","37624c","70ae80","d3e8b3"),
@@ -118,7 +124,14 @@ motifs=[
 [(3,2,2),(5,3,3),(8,0,0),(8,1,3),(11,3,3),(13,2,2),(7,5,2),(8,5,3),(9,5,2)]
 ]
 for (id,source,tier),motif in zip(materials,motifs):
- im=recolor(native(source),palettes[tier]).resize((16,16),Image.Resampling.NEAREST)
+ try:
+  base=native(source)
+ except KeyError:
+  # Some 3D block-items have no suitable flat texture. Preserve the
+  # previous original icon and simplify it instead of failing the build.
+  base=Image.open(I/(id+".png")).convert("RGBA")
+  print("Using existing original icon for",id,"(no flat vanilla asset:",source,")")
+ im=recolor(base,palettes[tier]).resize((16,16),Image.Resampling.NEAREST)
  d=ImageDraw.Draw(im);colors=list(map(rgb,palettes[tier]))
  for x,y,c in motif:d.point((x,y),fill=(*colors[c],255))
  im.save(I/(id+".png"))
